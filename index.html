@@ -85,7 +85,7 @@
 <section id="home" class="screen active">
   <div class="hero"></div>
   <div class="wrap">
-    <div class="kicker">Мужской каталог</div>
+    <div class="kicker">Мужской каталог · v3</div>
     <h1>OXXXON</h1>
     <div class="cats" id="cats"></div>
   </div>
@@ -278,7 +278,11 @@ function order(){
   const text = `Здравствуйте! Хочу заказать:\n${it.name}${state.size?`, размер ${state.size}`:""}\nЦена: ${fmt(it.price)}`;
   if (!MANAGER){ toast("Заказ: " + it.name + (state.size?" · "+state.size:"")); return; }
   const link = `https://t.me/${MANAGER}?text=${encodeURIComponent(text)}`;
-  if (tg && inTG){ tg.openTelegramLink(link); } else window.open(link,"_blank");
+  toast("Открываю чат с менеджером…");
+  if (tg && inTG){
+    try { tg.openTelegramLink(link); }
+    catch(e){ try { tg.openLink(link); } catch(_) { location.href = link; } }
+  } else window.open(link,"_blank");
 }
 if (tg) tg.MainButton.onClick(order);
 $("fbtn").onclick = order;
