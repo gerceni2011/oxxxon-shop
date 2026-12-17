@@ -83,6 +83,7 @@
   .desc{color:#bdbdbd;font-size:14px;line-height:1.5;margin-top:12px}
   .label{font-size:11px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:20px 0 10px}
   .sizes{display:flex;flex-wrap:wrap;gap:8px}
+  .size.off{opacity:.3;text-decoration:line-through;pointer-events:none}
   .size{min-width:48px;padding:10px 12px;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:14px}
   .size.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
 
@@ -282,6 +283,25 @@ const CATALOG = {
 };
 const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],["acc","bag"]];
 
+/* ============ ТОВАРЫ И НАЛИЧИЕ ИЗ GOOGLE ТАБЛИЦЫ ============
+   Таблица «OXXXON - товары и остатки» (аккаунт oxxxonshop) — по листу на раздел.
+   Скрипт Google отдаёт только товары и «есть / нет» по размерам, без количества. */
+const STOCK_URL = "https://script.google.com/macros/s/AKfycbz4ZFJEXDjTtluG6Q2ZOABvONbvrME1bw4myO5_T7CwJSNsGmcwBbu2Lsr-ZUDz4tAr/exec";
+async function loadSheets(){
+  const r = await fetch(STOCK_URL + "?t=" + Date.now()); if(!r.ok) return false;
+  const data = await r.json(); let ok=false;
+  for(const k of Object.keys(data)){ if(!CATALOG[k]) continue; ok=true;
+    CATALOG[k].items = data[k].map(x=>{
+      const it={id:x.id,name:x.name,sub:x.sub||"Другое",price:x.price,img:(x.photos||[])[0]||"",desc:x.desc||"",tag:x.tag||"",sizes:x.sizes||[],stock:{}};
+      if((x.photos||[]).length>1) it.gallery=x.photos;
+      for(const z of it.sizes) it.stock[z]=(x.sold||[]).includes(z)?0:1;
+      return it; });
+    for(const it of CATALOG[k].items) if(!CATALOG[k].sub.includes(it.sub)) CATALOG[k].sub.push(it.sub);
+  }
+  return ok;
+}
+const inStock=(it,s)=>!it.stock||it.stock[s]===undefined||it.stock[s]>0;
+
 /* ===================== ЛОГИКА ===================== */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
 const inTG = !!(tg && tg.platform && tg.platform !== "unknown");
@@ -337,9 +357,10 @@ function renderItem(){
   $("itemName").textContent = it.name;
   $("itemPrice").textContent = fmt(it.price);
   $("itemDesc").textContent = it.desc;
-  state.size = it.sizes.length===1 ? it.sizes[0] : null;
+  const avail = it.sizes.filter(s=>inStock(it,s));
+  state.size = avail.length===1 ? avail[0] : null;
   $("sizeBlock").style.display = it.sizes.length ? "block" : "none";
-  $("sizes").innerHTML = it.sizes.map(s=>`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`).join("");
+  $("sizes").innerHTML = it.sizes.map(s=>inStock(it,s)?`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`:`<button class="size off" disabled>${s}</button>`).join("");
 }
 function pickSize(s){ state.size=s; document.querySelectorAll(".size").forEach(b=>b.classList.toggle("on", b.textContent===s)); haptic(); }
 
@@ -467,8 +488,10 @@ function haptic(){ if(tg&&inTG&&tg.HapticFeedback) tg.HapticFeedback.selectionCh
 function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),1800); }
 
 /* старт */
-renderHome();
-(function init(){
+(async function init(){
+  try { await Promise.race([loadSheets(), new Promise(r=>setTimeout(r,6000))]); } catch(e){}
+  cart = cart.filter(l=>findItem(l.cat,l.id)); saveCart(); updateCartUI();
+  renderHome();
   const [c,i] = location.hash.slice(1).split("/");
   if (c==="cart") { history.replaceState({},"","#"); go({cart:true}); }
   else if (c && CATALOG[c]) {
