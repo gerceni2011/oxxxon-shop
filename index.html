@@ -34,6 +34,13 @@
   .cat .count{font-size:12px;color:var(--muted);margin-top:4px}
   .cat svg{width:64px;height:64px;stroke:#fff;opacity:.85}
   .cat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent)}
+  .cat{height:116px}
+  .cat .name{font-size:24px;letter-spacing:.14em}
+  .cat .tag{font-size:12px;color:#cfcfcf;margin-top:6px;letter-spacing:.02em}
+  .cat .count{margin-top:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+  .cat .stack{position:relative;width:124px;height:84px;flex:none}
+  .cat .stack img{position:absolute;top:0;width:64px;height:84px;object-fit:cover;border-radius:10px;background:#fff;border:2px solid var(--card);
+    right:calc(var(--n)*30px);transform:rotate(calc((var(--n) - 1)*-5deg));z-index:calc(3 - var(--n));box-shadow:0 6px 16px rgba(0,0,0,.45)}
 
   /* top bar inside category */
   .bar{display:flex;align-items:center;gap:10px;padding:16px}
@@ -169,6 +176,7 @@ const MANAGER  = "Oxxxon";    // username менеджера без @
 const CURRENCY = "MDL";
 
 const ICONS = {
+  pants:`<svg viewBox="0 0 64 64" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M18 8h28l4 48H38L32 24l-6 32H14z"/><path d="M18 14h28M32 8v6"/></svg>`,
   tee:`<svg viewBox="0 0 64 64" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M22 8l-12 8 5 10 6-3v33h22V23l6 3 5-10-12-8c-2 4-6 6-10 6s-8-2-10-6z"/></svg>`,
   hoodie:`<svg viewBox="0 0 64 64" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M24 10c2-4 14-4 16 0l12 8 4 24-7 2-3-14v28H18V30l-3 14-7-2 4-24z"/><path d="M24 10c0 8 4 12 8 12s8-4 8-12M26 46h12"/></svg>`,
   jacket:`<svg viewBox="0 0 64 64" fill="none" stroke-width="2" stroke-linejoin="round"><path d="M24 8l-12 6-4 34 8 2 2-22v30h28V28l2 22 8-2-4-34-12-6-8 10z"/><path d="M32 18v38"/></svg>`,
@@ -187,7 +195,8 @@ const ICONS = {
 
 const CATALOG = {
   clothes: {
-    title:"Одежда",
+    title:"Верх",
+    tagline:"Худи · Кофты · Свитера",
     sub:["Все","Кофты","Футболки","Худи","Куртки","Штаны","Рубашки"],
     items:[
       {id:"hz2", name:"Худи Chrome Hearts белое", sub:"Худи", price:650, img:"ch-hoodie-white-1.jpg", gallery:["ch-hoodie-white-1.jpg", "ch-hoodie-white-2.jpg"], tag:"NEW", desc:"Худи с капюшоном, логотип на груди и большой принт на спине.", sizes:["S","M","L","XL","XXL"]},
@@ -196,10 +205,6 @@ const CATALOG = {
       {id:"hz5", name:"Зип-худи белое со вставками", sub:"Худи", price:650, img:"zip-hoodie-white.jpg", tag:"NEW", desc:"Худи на молнии с контрастными швами-вставками.", sizes:["S","M","L","XL","XXL"]},
       {id:"hz6", name:"Зип-худи серое", sub:"Худи", price:650, img:"zip-hoodie-grey.jpg", tag:"NEW", desc:"Худи на молнии, капюшон на шнурке, карманы-кенгуру.", sizes:["S","M","L","XL","XXL"]},
       {id:"hz7", name:"Зип-худи бежевое", sub:"Худи", price:650, img:"zip-hoodie-beige.jpg", tag:"NEW", desc:"Худи на молнии, капюшон на шнурке, карманы-кенгуру.", sizes:["S","M","L","XL","XXL"]},
-      {id:"k7", name:"Кофта полузамок Polo Ralph Lauren тёмно-синяя", sub:"Кофты", price:650, img:"polo-knit-zip-navy.jpg", tag:"NEW", desc:"Вязаная кофта на полумолнии с отложным воротником, узор «косы».", sizes:["S","M","L","XL","XXL"]},
-      {id:"k8", name:"Кофта полузамок Polo Ralph Lauren коричневая", sub:"Кофты", price:650, img:"polo-knit-zip-brown.jpg", tag:"NEW", desc:"Вязаная кофта на полумолнии с отложным воротником, узор «косы».", sizes:["S","M","L","XL","XXL"]},
-      {id:"k9", name:"Кофта полузамок Polo Ralph Lauren бежевая", sub:"Кофты", price:650, img:"polo-knit-zip-beige.jpg", tag:"NEW", desc:"Вязаная кофта на полумолнии с отложным воротником, узор «косы».", sizes:["S","M","L","XL","XXL"]},
-      {id:"k10", name:"Свитер Polo Ralph Lauren светло-серый", sub:"Кофты", price:650, img:"polo-knit-crew-grey.jpg", tag:"NEW", desc:"Вязаный свитер с круглым вырезом, узор «косы».", sizes:["S","M","L","XL","XXL"]},
       {id:"k1", name:"Кофта полузамок Tommy Hilfiger белая",  sub:"Кофты", price:650, img:"tommy-zip-white.jpg",   tag:"NEW", desc:"Кофта на полумолнии с воротником-стойкой, фактурная вязка, полосатая отделка ворота.", sizes:["S","M","L","XL","XXL"]},
       {id:"k2", name:"Кофта полузамок Tommy Hilfiger чёрная", sub:"Кофты", price:650, img:"tommy-zip-black.jpg",   tag:"NEW", desc:"Кофта на полумолнии с воротником-стойкой, фактурная вязка, полосатая отделка ворота.", sizes:["S","M","L","XL","XXL"]},
       {id:"k3", name:"Кофта полузамок Lacoste чёрная",        sub:"Кофты", price:650, img:"lacoste-zip-black.jpg", tag:"NEW", desc:"Кофта на полумолнии с воротником-стойкой, фактура пике, нашивка на груди.", sizes:["S","M","L","XL","XXL"]},
@@ -209,8 +214,24 @@ const CATALOG = {
       {id:"h1", name:"Худи с балаклавой чёрное",   sub:"Худи",     price:650,  img:"hoodie-balaclava.jpg", tag:"NEW", desc:"Оверсайз-худи с капюшоном-балаклавой на молнии, карман-кенгуру, плотный футер.", sizes:["S","M","L","XL","XXL"]},
     ]
   },
+  bottoms: {
+    title:"Низ",
+    tagline:"Джинсы · Штаны",
+    sub:["Все","Джинсы","Штаны"],
+    items:[
+      {id:"j1", name:"Джинсы Stüssy серые, варёнка", sub:"Джинсы", price:650, img:"jeans-stussy-grey-1.jpg", gallery:["jeans-stussy-grey-1.jpg","jeans-stussy-grey-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, вышивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j2", name:"Джинсы чёрные", sub:"Джинсы", price:650, img:"jeans-black-1.jpg", gallery:["jeans-black-1.jpg","jeans-black-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j3", name:"Джинсы синие", sub:"Джинсы", price:650, img:"jeans-blue-1.jpg", gallery:["jeans-blue-1.jpg","jeans-blue-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j4", name:"Джинсы Carhartt тёмно-синие", sub:"Джинсы", price:650, img:"jeans-carhartt-navy-1.jpg", gallery:["jeans-carhartt-navy-1.jpg","jeans-carhartt-navy-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, нашивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j5", name:"Джинсы Dime графитовые", sub:"Джинсы", price:650, img:"jeans-dime-graphite-1.jpg", gallery:["jeans-dime-graphite-1.jpg","jeans-dime-graphite-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, вышивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j6", name:"Джинсы Dime чёрные", sub:"Джинсы", price:650, img:"jeans-dime-black-1.jpg", gallery:["jeans-dime-black-1.jpg","jeans-dime-black-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, вышивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j7", name:"Джинсы Dime светло-голубые", sub:"Джинсы", price:650, img:"jeans-dime-lightblue-1.jpg", gallery:["jeans-dime-lightblue-1.jpg","jeans-dime-lightblue-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, вышивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+      {id:"j8", name:"Джинсы Dime голубые", sub:"Джинсы", price:650, img:"jeans-dime-blue-1.jpg", gallery:["jeans-dime-blue-1.jpg","jeans-dime-blue-2.jpg"], tag:"NEW", desc:"Широкие джинсы свободного кроя, вышивка на заднем кармане.", sizes:["S","M","L","XL","XXL"]},
+    ]
+  },
   shoes: {
     title:"Обувь",
+    tagline:"Кроссовки",
     sub:["Все","Кроссовки","Ботинки","Шлёпанцы"],
     items:[
       {id:"sn1", name:"New Balance 9060 чёрно-белые", sub:"Кроссовки", price:1350, img:"snk-nb9060-black-white.jpg", tag:"NEW", desc:"Кроссовки, размеры 40–44.", sizes:["40","41","42","43","44"]},
@@ -239,6 +260,7 @@ const CATALOG = {
   },
   acc: {
     title:"Аксессуары",
+    tagline:"Рюкзаки · Барсетки · Кошельки · Шапки",
     sub:["Все","Рюкзаки","Барсетки","Кошельки","Головные уборы","Носки","Бельё","Сумки","Очки","Украшения","Ремни"],
     items:[
       {id:"bp1", name:"Рюкзак Carhartt чёрный", sub:"Рюкзаки", price:550, img:"acc-backpack-carhartt-black.jpg", tag:"NEW", desc:"Городской рюкзак из плотной ткани, большое отделение на молнии и передний карман.", sizes:[]},
@@ -264,7 +286,7 @@ const CATALOG = {
     ]
   }
 };
-const CAT_ORDER = [["acc","bag"],["clothes","hoodie"],["shoes","sneaker"]];
+const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],["acc","bag"]];
 
 /* ===================== ЛОГИКА ===================== */
 const tg = window.Telegram && Telegram.WebApp && Telegram.WebApp.initData !== undefined ? Telegram.WebApp : null;
@@ -287,11 +309,13 @@ function show(id){
 }
 
 function renderHome(){
-  $("cats").innerHTML = CAT_ORDER.filter(([k])=>CATALOG[k].items.length).map(([k,ic])=>`
-    <div class="cat" onclick="go({cat:'${k}'})">
-      <div><div class="name">${CATALOG[k].title}</div><div class="count">${CATALOG[k].items.length} товаров</div></div>
-      ${ICONS[ic]}
-    </div>`).join("");
+  $("cats").innerHTML = CAT_ORDER.filter(([k])=>CATALOG[k].items.length).map(([k,ic])=>{
+    const c=CATALOG[k]; const ph=c.items.filter(i=>i.img).slice(0,3);
+    const art = ph.length ? `<div class="stack">${ph.map((i,n)=>`<img src="${i.img}" style="--n:${n}" alt="">`).join("")}</div>` : ICONS[ic];
+    return `<div class="cat" onclick="go({cat:'${k}'})">
+      <div class="txt"><div class="name">${c.title}</div>${c.tagline?`<div class="tag">${c.tagline}</div>`:""}<div class="count">${c.items.length} товаров</div></div>
+      ${art}
+    </div>`}).join("");
 }
 
 function renderList(){
