@@ -65,6 +65,13 @@
   .big img{width:100%;height:100%;object-fit:contain;background:#fff}
   .big.photo{background:#fff}
   .big svg{width:55%;height:55%;stroke:#eee}
+  .big{position:relative}
+  .gal{display:flex;width:100%;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+  .gal::-webkit-scrollbar{display:none}
+  .gal img{flex:0 0 100%;scroll-snap-align:center}
+  .dots{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none}
+  .dots i{width:7px;height:7px;border-radius:50%;background:#0003}
+  .dots i.on{background:#111}
   .price{font-size:24px;font-weight:800;margin-top:8px}
   .desc{color:#bdbdbd;font-size:14px;line-height:1.5;margin-top:12px}
   .label{font-size:11px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin:20px 0 10px}
@@ -200,8 +207,11 @@ const CATALOG = {
   },
   acc: {
     title:"Аксессуары",
-    sub:["Все","Головные уборы","Сумки","Очки","Украшения","Ремни"],
+    sub:["Все","Кошельки","Головные уборы","Сумки","Очки","Украшения","Ремни"],
     items:[
+      {id:"w1", name:"Кошелёк Aape камуфляж",  sub:"Кошельки", price:300, img:"wallet-aape-1.jpg",      gallery:["wallet-aape-1.jpg","wallet-aape-2.jpg"],           tag:"NEW", desc:"Складной кошелёк, камуфляжный верх, внутри чёрный. Отделение для карт и карман для монет на кнопке.", sizes:[]},
+      {id:"w2", name:"Кошелёк Carhartt коричневый", sub:"Кошельки", price:300, img:"wallet-carhartt-1.jpg", gallery:["wallet-carhartt-1.jpg","wallet-carhartt-2.jpg"], tag:"NEW", desc:"Складной кошелёк из плотной ткани, нашивка на лицевой стороне. Отделение для карт и карман для монет на кнопке.", sizes:[]},
+      {id:"w3", name:"Кошелёк Patagonia серый", sub:"Кошельки", price:300, img:"wallet-patagonia-1.jpg", gallery:["wallet-patagonia-1.jpg","wallet-patagonia-2.jpg"], tag:"NEW", desc:"Складной кошелёк из плотной ткани. Отделение для карт и карман для монет на кнопке.", sizes:[]},
     ]
   }
 };
@@ -251,7 +261,10 @@ function pickSub(s){ state.sub=s; renderList(); haptic(); }
 function renderItem(){
   const it = CATALOG[state.cat].items.find(i=>i.id===state.item);
   if(!it) return;
-  $("itemImg").innerHTML = pic(it);
+  if (it.gallery && it.gallery.length>1){
+    $("itemImg").innerHTML = `<div class="gal" id="gal">${it.gallery.map(g=>`<img src="${g}" alt="">`).join("")}</div><div class="dots">${it.gallery.map((g,i)=>`<i class="${i?'':'on'}"></i>`).join("")}</div>`;
+    const gal=$("gal"); gal.addEventListener("scroll",()=>{const k=Math.round(gal.scrollLeft/gal.clientWidth);document.querySelectorAll("#itemImg .dots i").forEach((d,i)=>d.classList.toggle("on",i===k));});
+  } else $("itemImg").innerHTML = pic(it);
   $("itemImg").classList.toggle("photo", !!it.img);
   $("itemType").textContent = CATALOG[state.cat].title + " · " + it.sub;
   $("itemName").textContent = it.name;
