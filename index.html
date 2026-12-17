@@ -88,6 +88,18 @@
   .size.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
 
   /* fallback button outside Telegram */
+  .kassa{display:none;margin:22px 0 90px;padding:14px;border:1px dashed #555;border-radius:14px;background:#111}
+  .kassa.show{display:block}
+  .kassa h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#bbb;margin-bottom:10px}
+  .krow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #222}
+  .krow:first-of-type{border-top:0}
+  .krow .ks{min-width:64px;font-weight:700}
+  .krow .kq{flex:1;color:#bbb;font-size:13px}
+  .krow .kq.zero{color:#ff6b6b}
+  .krow button{padding:8px 10px;border-radius:9px;border:1px solid #333;background:#1b1b1b;color:#fff;font-size:12px;font-weight:700}
+  .krow button.sell{background:#fff;color:#000;border-color:#fff}
+  .krow button:disabled{opacity:.4}
+  .kmsg{font-size:12px;color:#bbb;margin-top:8px}
   .fbtn{display:none;position:fixed;left:16px;right:16px;bottom:16px;padding:16px;border:0;border-radius:12px;background:#fff;color:#000;font-weight:800;font-size:15px;letter-spacing:.05em}
   body.no-tg .fbtn.show{display:block}
   /* корзина */
@@ -148,6 +160,7 @@
       <div class="label">Размер</div>
       <div class="sizes" id="sizes"></div>
     </div>
+    <div id="kassa" class="kassa"></div>
   </div>
 </section>
 
@@ -300,6 +313,42 @@ async function loadSheets(){
   }
   return ok;
 }
+/* ===== КАССА: видна только этим Telegram-аккаунтам (проверка — на стороне скрипта Google) ===== */
+const ADMINS = ["oxxxon","twixahaha","lomittok"];
+function isAdmin(){ const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user; return !!(tg&&inTG&&u&&ADMINS.includes(String(u.username||"").toLowerCase())); }
+async function kassaCall(body){
+  const r=await fetch(STOCK_URL,{method:"POST",body:JSON.stringify(Object.assign({initData:tg.initData},body))});
+  return r.json();
+}
+function kassaRender(it, stock, msg){
+  const k=$("kassa"); const keys=Object.keys(stock);
+  k.innerHTML=`<h4>Касса · остатки</h4>`+keys.map(z=>`<div class="krow"><span class="ks">${z==="Шт"?"Кол-во":z}</span>
+    <span class="kq ${stock[z]<=0?'zero':''}">${stock[z]} шт</span>
+    <button onclick="kassaDo('add','${z}')">+1 приход</button>
+    <button class="sell" ${stock[z]<=0?'disabled':''} onclick="kassaDo('sell','${z}')">−1 продано</button></div>`).join("")
+    +`<div class="kmsg" id="kmsg">${msg||""}</div>`;
+}
+async function kassaLoad(it){
+  const k=$("kassa"); if(!isAdmin()){ k.classList.remove("show"); return; }
+  k.classList.add("show"); k.innerHTML=`<h4>Касса</h4><div class="kmsg">Загружаю остатки…</div>`;
+  try{ const r=await kassaCall({action:"stock",id:it.id});
+    if(state.item!==it.id) return;
+    if(!r.ok) { k.innerHTML=`<h4>Касса</h4><div class="kmsg">${r.error}</div>`; return; }
+    kassaRender(it,r.stock);
+  }catch(e){ k.innerHTML=`<h4>Касса</h4><div class="kmsg">Нет связи с таблицей</div>`; }
+}
+async function kassaDo(action,z){
+  const it=findItem(state.cat,state.item); if(!it) return;
+  document.querySelectorAll("#kassa button").forEach(b=>b.disabled=true);
+  try{ const r=await kassaCall({action,id:it.id,size:z==="Шт"?"":z});
+    if(!r.ok){ toast(r.error); kassaLoad(it); return; }
+    if(it.stock && z in it.stock) it.stock[z]=r.stock[z]>0?1:0;
+    const left=r.stock[z];
+    kassaRender(it,r.stock,(action==="sell"?"Продано":"Приход")+`: ${z==="Шт"?"":z+" · "}осталось ${left} шт`);
+    $("sizes").innerHTML = it.sizes.map(s=>inStock(it,s)?`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`:`<button class="size off" disabled>${s}</button>`).join("");
+    haptic();
+  }catch(e){ toast("Нет связи с таблицей"); kassaLoad(it); }
+}
 const inStock=(it,s)=>!it.stock||it.stock[s]===undefined||it.stock[s]>0;
 
 /* ===================== ЛОГИКА ===================== */
@@ -361,6 +410,7 @@ function renderItem(){
   state.size = avail.length===1 ? avail[0] : null;
   $("sizeBlock").style.display = it.sizes.length ? "block" : "none";
   $("sizes").innerHTML = it.sizes.map(s=>inStock(it,s)?`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`:`<button class="size off" disabled>${s}</button>`).join("");
+  kassaLoad(it);
 }
 function pickSize(s){ state.size=s; document.querySelectorAll(".size").forEach(b=>b.classList.toggle("on", b.textContent===s)); haptic(); }
 
