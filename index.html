@@ -315,11 +315,12 @@ const CATALOG = {
   }
 };
 const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],["acc","bag"],["sklad","sneaker"]];
-/* ===== СКЛАД: раздел только для админов — копия обуви, кроме Asics и чёрных Air Force 1 ===== */
+/* ===== СКЛАД: раздел только для админов — обувь, у которой в таблице в колонке «Склад» стоит «да» ===== */
 CATALOG.sklad = { title:"Склад", tagline:"Только для админов", sub:["Все"], items:[] };
 function buildSklad(){
   const k=CATALOG.sklad;
-  k.items = isAdmin() ? CATALOG.shoes.items.filter(i=>!/asics/i.test(i.name) && !/air force 1 ч[её]рн/i.test(i.name)) : [];
+  // из таблицы: колонка «Склад» = «да»; во встроенном каталоге — старое правило (всё, кроме Asics и чёрных AF1)
+  k.items = isAdmin() ? CATALOG.shoes.items.filter(i=> i.sklad!==undefined ? i.sklad : (!/asics/i.test(i.name) && !/air force 1 ч[её]рн/i.test(i.name))) : [];
   k.sub = ["Все", ...new Set(k.items.map(i=>i.sub))];
 }
 
@@ -333,6 +334,7 @@ function applyCatalog(data){
   for(const k of Object.keys(data||{})){ if(!CATALOG[k]) continue; ok=true;
     CATALOG[k].items = data[k].map(x=>{
       const it={id:x.id,name:x.name,sub:x.sub||"Другое",price:x.price,img:(x.photos||[])[0]||"",desc:x.desc||"",tag:x.tag||"",sizes:x.sizes||[],stock:{}};
+      if(x.sklad!==undefined) it.sklad=!!x.sklad;
       if((x.photos||[]).length>1) it.gallery=x.photos;
       for(const z of it.sizes) it.stock[z]=(x.sold||[]).includes(z)?0:1;
       return it; });
