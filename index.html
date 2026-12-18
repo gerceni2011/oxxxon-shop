@@ -300,10 +300,10 @@ const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],
    Таблица «OXXXON - товары и остатки» (аккаунт oxxxonshop) — по листу на раздел.
    Скрипт Google отдаёт только товары и «есть / нет» по размерам, без количества. */
 const STOCK_URL = "https://script.google.com/macros/s/AKfycbz4ZFJEXDjTtluG6Q2ZOABvONbvrME1bw4myO5_T7CwJSNsGmcwBbu2Lsr-ZUDz4tAr/exec";
-async function loadSheets(){
-  const r = await fetch(STOCK_URL + "?t=" + Date.now()); if(!r.ok) return false;
-  const data = await r.json(); let ok=false;
-  for(const k of Object.keys(data)){ if(!CATALOG[k]) continue; ok=true;
+const CAT_CACHE = "oxx_catalog_v1";
+function applyCatalog(data){
+  let ok=false;
+  for(const k of Object.keys(data||{})){ if(!CATALOG[k]) continue; ok=true;
     CATALOG[k].items = data[k].map(x=>{
       const it={id:x.id,name:x.name,sub:x.sub||"Другое",price:x.price,img:(x.photos||[])[0]||"",desc:x.desc||"",tag:x.tag||"",sizes:x.sizes||[],stock:{}};
       if((x.photos||[]).length>1) it.gallery=x.photos;
@@ -312,6 +312,14 @@ async function loadSheets(){
     for(const it of CATALOG[k].items) if(!CATALOG[k].sub.includes(it.sub)) CATALOG[k].sub.push(it.sub);
   }
   return ok;
+}
+function loadCachedCatalog(){ try{ const d=JSON.parse(localStorage.getItem(CAT_CACHE)||"null"); return d?applyCatalog(d):false; }catch(e){ return false; } }
+async function refreshCatalog(){
+  const r = await fetch(STOCK_URL + "?t=" + Date.now()); if(!r.ok) return false;
+  const txt = await r.text(); const data = JSON.parse(txt);
+  let same=false; try{ same = localStorage.getItem(CAT_CACHE)===txt; localStorage.setItem(CAT_CACHE, txt); }catch(e){}
+  if(same) return false;           // ничего не поменялось — не перерисовываем
+  return applyCatalog(data);
 }
 /* ===== КАССА: видна только этим Telegram-аккаунтам (проверка — на стороне скрипта Google) ===== */
 const ADMINS = ["oxxxon","twixahaha","lomittok"];
@@ -407,7 +415,8 @@ function renderItem(){
   $("itemPrice").textContent = fmt(it.price);
   $("itemDesc").textContent = it.desc;
   const avail = it.sizes.filter(s=>inStock(it,s));
-  state.size = avail.length===1 ? avail[0] : null;
+  state.size = (state.size && avail.includes(state.size) && state._item===it.id) ? state.size : (avail.length===1 ? avail[0] : null);
+  state._item = it.id;
   $("sizeBlock").style.display = it.sizes.length ? "block" : "none";
   $("sizes").innerHTML = it.sizes.map(s=>inStock(it,s)?`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`:`<button class="size off" disabled>${s}</button>`).join("");
   kassaLoad(it);
@@ -539,8 +548,14 @@ function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show
 
 /* старт */
 (async function init(){
-  try { await Promise.race([loadSheets(), new Promise(r=>setTimeout(r,6000))]); } catch(e){}
+  loadCachedCatalog();             // мгновенно: последний сохранённый каталог (или встроенный)
   cart = cart.filter(l=>findItem(l.cat,l.id)); saveCart(); updateCartUI();
+  refreshCatalog().then(changed=>{  // в фоне: свежие данные из таблицы
+    if(!changed) return;
+    cart = cart.filter(l=>findItem(l.cat,l.id)); saveCart(); updateCartUI();
+    if(state.item && !findItem(state.cat,state.item)) { history.back(); return; }
+    if(screen==="item") renderItem(); else if(screen==="list") renderList(); else if(screen==="home") renderHome(); else if(screen==="cart") renderCart();
+  }).catch(()=>{});
   renderHome();
   const [c,i] = location.hash.slice(1).split("/");
   if (c==="cart") { history.replaceState({},"","#"); go({cart:true}); }
