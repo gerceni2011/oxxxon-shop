@@ -313,7 +313,14 @@ const CATALOG = {
     ]
   }
 };
-const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],["acc","bag"]];
+const CAT_ORDER = [["clothes","hoodie"],["bottoms","pants"],["shoes","sneaker"],["acc","bag"],["sklad","sneaker"]];
+/* ===== СКЛАД: раздел только для админов — копия обуви, кроме Asics и чёрных Air Force 1 ===== */
+CATALOG.sklad = { title:"Склад", tagline:"Только для админов", sub:["Все"], items:[] };
+function buildSklad(){
+  const k=CATALOG.sklad;
+  k.items = isAdmin() ? CATALOG.shoes.items.filter(i=>!/asics/i.test(i.name) && !/air force 1 ч[её]рн/i.test(i.name)) : [];
+  k.sub = ["Все", ...new Set(k.items.map(i=>i.sub))];
+}
 
 /* ============ ТОВАРЫ И НАЛИЧИЕ ИЗ GOOGLE ТАБЛИЦЫ ============
    Таблица «OXXXON - товары и остатки» (аккаунт oxxxonshop) — по листу на раздел.
@@ -330,6 +337,7 @@ function applyCatalog(data){
       return it; });
     for(const it of CATALOG[k].items) if(!CATALOG[k].sub.includes(it.sub)) CATALOG[k].sub.push(it.sub);
   }
+  buildSklad();
   return ok;
 }
 function loadCachedCatalog(){ try{ const d=JSON.parse(localStorage.getItem(CAT_CACHE)||"null"); return d?applyCatalog(d):false; }catch(e){ return false; } }
@@ -568,6 +576,7 @@ function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show
 /* старт */
 (async function init(){
   loadCachedCatalog();             // мгновенно: последний сохранённый каталог (или встроенный)
+  buildSklad();
   cart = cart.filter(l=>findItem(l.cat,l.id)); saveCart(); updateCartUI();
   refreshCatalog().then(changed=>{  // в фоне: свежие данные из таблицы
     if(!changed) return;
