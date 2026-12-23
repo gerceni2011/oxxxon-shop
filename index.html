@@ -87,6 +87,20 @@
   .size{min-width:48px;padding:10px 12px;text-align:center;border-radius:10px;border:1px solid var(--line);background:var(--card);color:#fff;font-size:14px}
   .size.on{background:#fff;color:#000;border-color:#fff;font-weight:700}
 
+  /* цвета */
+  .cdots{display:flex;align-items:center;gap:4px;margin-top:7px}
+  .cdots i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff38}
+  .cdots span{font-size:11px;color:var(--muted);margin-left:5px}
+  .label b{color:#fff;letter-spacing:normal;text-transform:none;font-weight:600;font-size:13px;margin-left:6px}
+  .colors{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 4px}
+  .colors::-webkit-scrollbar{display:none}
+  .sw{flex:0 0 auto;width:64px;height:64px;border-radius:12px;background:#fff;border:0;padding:0;overflow:hidden;position:relative;opacity:.8;transition:opacity .15s,transform .15s}
+  .sw img{width:100%;height:100%;object-fit:contain;display:block}
+  .sw.on{opacity:1;outline:2px solid #fff;outline-offset:2px}
+  .sw.out{opacity:.35}
+  .sw.out::after{content:"";position:absolute;left:-10%;top:50%;width:120%;height:2px;background:#e33;transform:rotate(-45deg)}
+  .sw:active{transform:scale(.95)}
+
   /* fallback button outside Telegram */
   .kassa{display:none;margin:22px 0 90px;padding:14px;border:1px dashed #555;border-radius:14px;background:#111}
   .kassa.show{display:block}
@@ -156,6 +170,7 @@
     <h2 id="itemName" style="margin-top:6px;font-size:20px"></h2>
     <div class="price" id="itemPrice"></div>
     <div class="desc" id="itemDesc"></div>
+    <div id="colorBlock"></div>
     <div id="sizeBlock">
       <div class="label">Размер</div>
       <div class="sizes" id="sizes"></div>
@@ -522,6 +537,22 @@ const pic = it => it.img ? `<img src="${it.img}" alt="">` : ICONS[it.icon];
 let state = {cat:null, sub:"Все", item:null, size:null};
 
 let screen = "home";
+/* ===== ЦВЕТА: одна модель в разных цветах — одна карточка с выбором цвета.
+   В таблице каждый цвет — своя строка со своими размерами и остатками. ===== */
+const VARIANTS = [{"n": "Водолазка", "v": [["vd1", "Серая", "#8b8b8b"], ["vd2", "Серо-бежевая", "#a49389"], ["vd5", "Молочная", "#ebe9e2"]]}, {"n": "Водолазка", "v": [["vd3", "Коричневая", "#8f7663"], ["vd4", "Тёмно-серая", "#4d4d4e"], ["vd8", "Тёмно-синяя", "#1f2440"]]}, {"n": "Водолазка реглан", "v": [["vd6", "Серая", "#8f8f8f"], ["vd9", "Серо-бежевая", "#a18e80"]]}, {"n": "Джемпер-стойка", "v": [["dj1", "Коричневый", "#917963"], ["dj5", "Голубой", "#8f9fbc"], ["dj15", "Графитовый", "#262626"]]}, {"n": "Джемпер-стойка фактурный", "v": [["dj3", "Чёрный", "#1b1b1b"], ["dj7", "Серый", "#898989"], ["dj8", "Графитовый", "#3c3c3d"], ["dj9", "Серо-бежевый", "#8c7a6b"], ["dj10", "Тёмно-бирюзовый", "#3a4950"], ["dj11", "Синий", "#32425f"]]}, {"n": "Джемпер-стойка реглан", "v": [["dj2", "Серый", "#91908f"], ["dj6", "Чёрный", "#1c1c1c"], ["dj13", "Серо-бежевый", "#a18f82"]]}, {"n": "Джемпер реглан", "v": [["dj12", "Графитовый", "#2d2d2f"], ["dj14", "Серый", "#a4a4a4"]]}, {"n": "Кофта на замке вязаная", "v": [["kz1", "Серая", "#7b7b7b"], ["kz2", "Графитовая", "#262626"], ["kz3", "Серо-бежевая", "#ad9c94"]]}, {"n": "Поло-свитшот", "v": [["po9", "Тёмно-серое", "#3d3d3d"], ["po10x", "Чёрное", "#141414"], ["po11", "Молочное", "#e6e4dd"], ["po12", "Песочное", "#d2c2af"]]}, {"n": "Поло на молнии", "v": [["po1", "Чёрное", "#141414"], ["po2", "Тёмно-синее", "#1e2836"], ["po16", "Синее", "#2b3452"]]}, {"n": "Поло-свитшот", "v": [["po7", "Бежевое", "#ad9880"], ["po8", "Графитовое", "#272727"]]}, {"n": "Поло вязаное", "v": [["po6", "Чёрное", "#1c1c1c"], ["po17", "Серое", "#969696"]]}, {"n": "Поло-свитшот", "v": [["po13", "Коричневое", "#4d3932"], ["po14", "Кофейное", "#745d51"], ["po15", "Серое", "#645b5e"]]}, {"n": "Кофта полузамок Polo Ralph Lauren", "v": [["pk2", "Чёрная", "#1a1a1a"], ["pk3", "Тёмно-синяя", "#1f2742"]]}, {"n": "Пуловер с V-вырезом", "v": [["sv16", "Чёрный", "#1a1a1a"], ["sv17", "Молочный", "#ded5c7"]]}, {"n": "Свитер в рубчик", "v": [["sv1", "Синий", "#293853"], ["sv2", "Тёмно-синий", "#1d2232"]]}, {"n": "Свитер Poole", "v": [["sv13", "Серый", "#666667"], ["sv14", "Коричневый", "#6e5e4f"]]}, {"n": "Свитер крупной вязки", "v": [["sv9", "Чёрный", "#181818"], ["sv10", "Серый", "#8b8b89"]]}, {"n": "Свитер Polo Ralph Lauren", "v": [["pc1", "Бежевый", "#b29e86"], ["pc2", "Серый", "#9f9f9e"]]}, {"n": "Свитер с вязкой «соты»", "v": [["sv6", "Бежевый", "#9c8c83"], ["sv7", "Серый", "#868686"], ["sv8", "Коричневый", "#5a4337"]]}, {"n": "Свитшот", "v": [["ms1", "Голубой", "#8898b1"], ["ms2", "Чёрный", "#1c1c1c"], ["ms3", "Бежевый", "#c9baaa"]]}, {"n": "Свитшот оверсайз", "v": [["ms5", "Чёрный", "#202020"], ["ms6", "Голубой", "#8fa8ae"]]}, {"n": "Свитшот-стойка", "v": [["ss1", "Голубой", "#858eab"], ["ss2", "Белый", "#eaeae5"], ["ss3", "Чёрный", "#1f1f20"]]}, {"n": "Свитшот", "v": [["ls4", "Чёрный", "#1d1d1d"], ["ls5", "Бежевый", "#cfbda5"]]}, {"n": "Свитшот STWD", "v": [["ls1", "Чёрный", "#181818"], ["ls2", "Бежевый", "#c9b6a2"], ["ls3", "Коричневый", "#3c2826"]]}, {"n": "Свитшот вельветовый", "v": [["ss4", "Коричневый", "#59402c"], ["ss5", "Оливковый", "#4d4a32"], ["ss6", "Шоколадный", "#3f2e22"], ["ss7", "Чёрный", "#181816"]]}, {"n": "Свитшот Lacoste", "v": [["ms4", "Чёрный", "#1d1d1d"], ["ls6", "Светло-бежевый", "#dad8c9"]]}, {"n": "Худи", "v": [["mh1", "Голубое", "#88a5a8"], ["mh2", "Белое", "#ebeae5"]]}, {"n": "Худи Les Benjamins", "v": [["mh6", "Бежевое", "#d8cbba"], ["mh7", "Чёрное", "#1f1f1f"]]}, {"n": "Худи", "v": [["mh4", "Чёрное", "#1e1e1e"], ["mh5", "Бежевое", "#c9b8a6"]]}, {"n": "Худи", "v": [["lh4", "Серо-бежевое", "#a19792"], ["lh5", "Серое", "#afafaf"], ["lh6", "Чёрное", "#1c1c1c"]]}, {"n": "Худи Chrome Hearts", "v": [["ch1", "Серое", "#c9c9c9"], ["ch2", "Белое", "#f4f3ee"]]}];
+const VAR_OF = {}; VARIANTS.forEach(g=>g.v.forEach(([id,c,h])=>VAR_OF[id]={g,c,h}));
+const hasStock = it => !it.sizes.length || it.sizes.some(s=>inStock(it,s));
+function variantsOf(cat,it){ const x=VAR_OF[it.id]; if(!x) return null;
+  const L=x.g.v.map(([id,c,h])=>({it:findItem(cat,id),c,h})).filter(o=>o.it); return L.length>1?L:null; }
+function collapse(cat,items){ const seen=new Set(), out=[];
+  for(const i of items){ const x=VAR_OF[i.id];
+    if(!x||!variantsOf(cat,i)){ out.push(i); continue; }
+    if(seen.has(x.g)) continue; seen.add(x.g);
+    const L=x.g.v.map(([id])=>items.find(j=>j.id===id)).filter(Boolean);
+    out.push(L.find(hasStock)||L[0]); }
+  return out; }
+const nColors = n => n+" "+(n%10>=2&&n%10<=4&&(n%100<10||n%100>=20)?"цвета":"цветов");
+function pickColor(id){ if(id===state.item) return; state._keepSize=state.size; go({cat:state.cat,item:id},true); }
 function show(id){
   screen = id;
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
@@ -535,7 +566,7 @@ function renderHome(){
     const c=CATALOG[k]; const ph=c.items.filter(i=>i.img).slice(0,3);
     const art = ph.length ? `<div class="stack">${ph.map((i,n)=>`<img src="${i.img}" style="--n:${n}" alt="">`).join("")}</div>` : ICONS[ic];
     return `<div class="cat" onclick="go({cat:'${k}'})">
-      <div class="txt"><div class="name">${c.title}</div>${c.tagline?`<div class="tl">${c.tagline}</div>`:""}<div class="count">${c.items.length} товаров</div></div>
+      <div class="txt"><div class="name">${c.title}</div>${c.tagline?`<div class="tl">${c.tagline}</div>`:""}<div class="count">${collapse(k,c.items).length} товаров</div></div>
       ${art}
     </div>`}).join("");
 }
@@ -544,12 +575,12 @@ function renderList(){
   const c = CATALOG[state.cat];
   $("listTitle").textContent = c.title;
   $("chips").innerHTML = c.sub.filter(s=>s==="Все"||c.items.some(i=>i.sub===s)).map(s=>`<button class="chip ${s===state.sub?'on':''}" onclick="pickSub('${s}')">${s}</button>`).join("");
-  const items = c.items.filter(i=>state.sub==="Все"||i.sub===state.sub);
-  $("grid").innerHTML = items.map(i=>`
-    <div class="p" onclick="go({cat:'${state.cat}',item:'${i.id}'})">
+  const items = collapse(state.cat, c.items.filter(i=>state.sub==="Все"||i.sub===state.sub));
+  $("grid").innerHTML = items.map(i=>{ const L=variantsOf(state.cat,i);
+    return `<div class="p" onclick="go({cat:'${state.cat}',item:'${i.id}'})">
       <div class="ph ${i.img?'photo':''}">${pic(i)}${i.tag?`<span class="tag">${i.tag}</span>`:""}</div>
-      <div class="pi"><div class="pn">${i.name}</div><div class="pp">${fmt(i.price)}</div></div>
-    </div>`).join("");
+      <div class="pi"><div class="pn">${L?VAR_OF[i.id].g.n:i.name}</div>${L?`<div class="cdots">${L.map(o=>`<i style="background:${o.h}"></i>`).join("")}<span>${nColors(L.length)}</span></div>`:""}<div class="pp">${fmt(i.price)}</div></div>
+    </div>`}).join("");
 }
 function pickSub(s){ state.sub=s; renderList(); haptic(); }
 
@@ -562,11 +593,14 @@ function renderItem(){
   } else $("itemImg").innerHTML = pic(it);
   $("itemImg").classList.toggle("photo", !!it.img);
   $("itemType").textContent = CATALOG[state.cat].title + " · " + it.sub;
-  $("itemName").textContent = it.name;
+  const L = variantsOf(state.cat,it);
+  $("itemName").textContent = L ? VAR_OF[it.id].g.n : it.name;
+  $("colorBlock").innerHTML = L ? `<div class="label">Цвет<b>${VAR_OF[it.id].c}</b></div><div class="colors">${L.map(o=>`<button class="sw ${o.it.id===it.id?'on':''} ${hasStock(o.it)?'':'out'}" onclick="pickColor('${o.it.id}')" aria-label="${o.c}"><img src="${o.it.img}" alt=""></button>`).join("")}</div>` : "";
   $("itemPrice").textContent = fmt(it.price);
   $("itemDesc").textContent = it.desc;
   const avail = it.sizes.filter(s=>inStock(it,s));
-  state.size = (state.size && avail.includes(state.size) && state._item===it.id) ? state.size : (avail.length===1 ? avail[0] : null);
+  const keep = state._item===it.id ? state.size : state._keepSize; state._keepSize=null;
+  state.size = (keep && avail.includes(keep)) ? keep : (avail.length===1 ? avail[0] : null);
   state._item = it.id;
   $("sizeBlock").style.display = it.sizes.length ? "block" : "none";
   $("sizes").innerHTML = it.sizes.map(s=>inStock(it,s)?`<button class="size ${s===state.size?'on':''}" onclick="pickSize('${s}')">${s}</button>`:`<button class="size off" disabled>${s}</button>`).join("");
