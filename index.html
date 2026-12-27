@@ -92,7 +92,7 @@
   .sech{display:flex;align-items:baseline;justify-content:space-between;padding:0 18px;margin-bottom:8px;cursor:pointer}
   .hrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;padding:0 16px 4px;scrollbar-width:none}
   .hrow::-webkit-scrollbar{display:none}
-  .hrow>.p{flex:0 0 calc(50% - 21px);scroll-snap-align:start}
+  .hrow>.p{flex:0 0 min(calc(50% - 21px),230px);scroll-snap-align:start}
   .hrow>.more{display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted);min-height:200px}
   .sech span{font-size:19px;font-weight:800;letter-spacing:-.2px}
   .sech em{font-style:normal;font-size:12px;color:var(--muted)}
